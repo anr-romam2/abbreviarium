@@ -302,7 +302,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
-<script>
+<script type="module">
+import { parseAltoDoc } from "{{ static_v('js/alto-parse.js') }}";
 const { createApp } = Vue;
 
 createApp({
@@ -438,26 +439,8 @@ createApp({
       reader.readAsText(file);
     },
     parseAlto(xmlString) {
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(xmlString, 'text/xml');
-      const ALTO_NS = 'http://www.loc.gov/standards/alto/ns-v4#';
-      function getEls(tagName) {
-        let els = Array.from(doc.getElementsByTagNameNS(ALTO_NS, tagName));
-        if (els.length === 0) els = Array.from(doc.getElementsByTagName(tagName));
-        return els;
-      }
-      const fileNameEl = getEls('fileName')[0];
-      const label = fileNameEl ? fileNameEl.textContent.trim().replace(/\.[^.]+$/, '') : '';
-      const textLines = getEls('TextLine');
-      const lines = [];
-      for (const tl of textLines) {
-        const alto_id = tl.getAttribute('ID') || tl.getAttribute('id') || null;
-        const strings = Array.from(tl.getElementsByTagNameNS(ALTO_NS, 'String'));
-        const fallback = strings.length ? strings : Array.from(tl.getElementsByTagName('String'));
-        const content = fallback.map(s => s.getAttribute('CONTENT') || '').join(' ').trim();
-        if (content) lines.push({ text: content, alto_id });
-      }
-      return { lines, label };
+      const doc = new DOMParser().parseFromString(xmlString, 'text/xml');
+      return parseAltoDoc(doc);
     },
     _initAltoSort() {
       const el = this.$refs.altoFilesList;
